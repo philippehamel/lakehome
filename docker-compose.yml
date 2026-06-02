@@ -14,13 +14,13 @@ services:
       start_period: 10s
 
   seaweed-volume:
-      image: chrislusf/seaweedfs:4.29
-      command: volume -mserver=seaweed-master:9333 -ip=seaweed-volume -dir=/data -max=10
-      depends_on:
-        seaweed-master:
-          condition: service_healthy
-      volumes:
-        - seaweed-volume-data:/data
+    image: chrislusf/seaweedfs:4.29
+    command: volume -mserver=seaweed-master:9333 -ip=seaweed-volume -dir=/data -max=10
+    depends_on:
+      seaweed-master:
+        condition: service_healthy
+    volumes:
+      - seaweed-volume-data:/data
 
   seaweed-filer:
     image: chrislusf/seaweedfs:4.29
@@ -38,8 +38,35 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-  
+
+  seaweed-s3:
+    image: chrislusf/seaweedfs:4.29
+    command: s3 -filer=seaweed-filer:8888 -config=/etc/seaweedfs/s3config.json -ip.bind=0.0.0.0
+    ports: 
+      - "8333:8333"
+    depends_on:
+      seaweed-filer:
+        condition: service_healthy
+    volumes:
+      - ./s3config.json:/etc/seaweedfs/s3config.json:ro
+
+  awscli:
+    image: amazon/aws-cli:2.34.58
+    profiles: 
+      - cli
+    environment:
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=admin12345
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://seaweed-s3:8333
+    depends_on:
+      seaweed-s3:
+        condition: service_started
+    
+    
+      
 volumes:
   seaweed-master-data:
   seaweed-volume-data:
   seaweed-filer-data:
+  seaweed-s3-data:
