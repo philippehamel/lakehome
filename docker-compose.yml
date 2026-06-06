@@ -1,6 +1,6 @@
 services:
   seaweed-master:
-    image: chrislusf/seaweedfs:4.29
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION}
     command: 
       - master 
       - -ip=seaweed-master 
@@ -18,7 +18,7 @@ services:
       start_period: 10s
 
   seaweed-volume:
-    image: chrislusf/seaweedfs:4.29
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION}
     command: 
       - volume 
       - -mserver=seaweed-master:9333 
@@ -32,7 +32,7 @@ services:
       - seaweed-volume-data:/data
 
   seaweed-filer:
-    image: chrislusf/seaweedfs:4.29
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION}
     command: 
       - filer 
       - -master=seaweed-master:9333 
@@ -53,7 +53,7 @@ services:
       start_period: 10s
 
   seaweed-s3:
-    image: chrislusf/seaweedfs:4.29
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION}
     command: 
       - s3 
       - -filer=seaweed-filer:8888 
@@ -68,7 +68,7 @@ services:
       - ./s3config.json:/etc/seaweedfs/s3config.json:ro
 
   awscli:
-    image: amazon/aws-cli:2.34.58
+    image: amazon/aws-cli:${AWS_CLI_VERSION}
     profiles: 
       - cli
     environment:
@@ -81,7 +81,12 @@ services:
         condition: service_started
 
   spark-master:
-    image: apache/spark:3.5.8
+    build:
+      context: ./build/spark
+      args:
+        SPARK_VERSION: ${SPARK_VERSION}
+        ICEBERG_CLIENT_VERSION: ${ICEBERG_CLIENT_VERSION}
+    image: lakehome/spark:${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.master.Master
@@ -97,10 +102,9 @@ services:
     volumes:
       - ./scripts:/opt/spark/scripts
       - ./test-data:/opt/spark/user-data
-      - ./jars:/opt/spark/user-jars
 
   spark-worker:
-    image: apache/spark:3.5.8
+    image: lakehome/spark:${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.worker.Worker
@@ -119,6 +123,22 @@ services:
     volumes:
       - ./scripts:/opt/spark/scripts
       - ./test-data:/opt/spark/user-data
+
+  rest-catalog:
+    image: apache/iceberg-rest-fixture:${ICEBERG_REST_VERSION}
+    environment:
+      - CATALOG_WAREHOUSE=s3://warehouse
+      - CATALOG_IO__IMPL=org.apache.iceberg.aws.s3.S3FileIO
+      - CATALOG_S3_ENDPOINT=http://seaweed-s3:8333
+      - CATALOG_S3_PATH__STYLE__ACCESS=true
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=admin12345
+      - AWS_REGION=us-east-1
+    ports:
+      - "8181:8181"
+    depends_on:
+      seaweed-s3:
+        condition: service_started
 
 volumes:
   seaweed-master-data:

@@ -4,10 +4,10 @@ Spark standalone-cluster smoke test.
  
 Run it (master pinned at submit time, NOT in this script):
  
-    docker compose exec spark-master \
-        /opt/spark/bin/spark-submit \
-        --master spark://spark-master:7077 \
-        /opt/spark/scripts/smoke_test.py
+docker compose exec spark-master \
+    /opt/spark/bin/spark-submit \
+    --master spark://spark-master:7077 \
+    /opt/spark/scripts/smoke_test.py
  
 Exit code 0 means the cluster answered and all assertions passed.
 Non-zero means something failed, so this is usable as a CI-style gate.
