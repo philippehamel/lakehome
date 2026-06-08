@@ -24,7 +24,7 @@ services:
       - -mserver=seaweed-master:9333 
       - -ip=seaweed-volume 
       - -dir=/data 
-      - -max=10
+      - -max=0
     depends_on:
       seaweed-master:
         condition: service_healthy
@@ -87,6 +87,9 @@ services:
         SPARK_VERSION: ${SPARK_VERSION}
         ICEBERG_CLIENT_VERSION: ${ICEBERG_CLIENT_VERSION}
     image: lakehome/spark:${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
+    environment:
+      SEAWEED_ACCESS_KEY: admin
+      SEAWEED_SECRET_KEY: admin12345
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.master.Master
@@ -127,7 +130,7 @@ services:
   rest-catalog:
     image: apache/iceberg-rest-fixture:${ICEBERG_REST_VERSION}
     environment:
-      - CATALOG_WAREHOUSE=s3://warehouse
+      - CATALOG_WAREHOUSE=s3://lakehome
       - CATALOG_IO__IMPL=org.apache.iceberg.aws.s3.S3FileIO
       - CATALOG_S3_ENDPOINT=http://seaweed-s3:8333
       - CATALOG_S3_PATH__STYLE__ACCESS=true

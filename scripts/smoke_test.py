@@ -76,7 +76,7 @@ def check(condition, ok_msg, fail_msg, failures):
 def main():
     spark = (
         SparkSession.builder
-        .appName("standalone-smoke-test")
+        .appName("standalone-smoke-test")  # type: ignore
         .getOrCreate()
     )
     sc = spark.sparkContext

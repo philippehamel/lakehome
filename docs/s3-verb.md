@@ -8,7 +8,7 @@ All commands run through the `awscli` compose service, which bakes in the
 credentials, region, and endpoint:
 
 ```
-docker compose run --rm awscli s3 ls s3://warehouse/ --recursive
+docker compose run --rm awscli s3 ls s3://lakehome/ --recursive
 ```
 
 The AWS CLI has two S3 command groups, and knowing when to reach for each
