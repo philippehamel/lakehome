@@ -34,9 +34,9 @@ def get_spark() -> SparkSession:
         .config("spark.sql.catalog.lakehome.s3.endpoint", "http://seaweed-s3:8333")
         .config("spark.sql.catalog.lakehome.s3.path-style-access", "true")
         .config("spark.sql.catalog.lakehome.s3.access-key-id",
-                os.environ["SEAWEED_ACCESS_KEY"])
+                os.environ["AWS_ACCESS_KEY_ID"])
         .config("spark.sql.catalog.lakehome.s3.secret-access-key",
-                os.environ["SEAWEED_SECRET_KEY"])
+                os.environ["AWS_SECRET_ACCESS_KEY"])
         .config("spark.sql.catalog.lakehome.client.region", "us-east-1")
         .config("spark.sql.defaultCatalog", "lakehome")
         .getOrCreate()

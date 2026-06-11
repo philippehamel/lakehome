@@ -67,6 +67,19 @@ services:
     volumes:
       - ./s3config.json:/etc/seaweedfs/s3config.json:ro
 
+  init-bucket:
+    image: amazon/aws-cli:${AWS_CLI_VERSION}
+    environment:
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=admin12345
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://seaweed-s3:8333
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["aws s3api head-bucket --bucket lakehome 2>/dev/null || aws s3 mb s3://lakehome"]
+    depends_on:
+      seaweed-s3:
+        condition: service_started
+
   awscli:
     image: amazon/aws-cli:${AWS_CLI_VERSION}
     profiles: 
@@ -87,9 +100,8 @@ services:
         SPARK_VERSION: ${SPARK_VERSION}
         ICEBERG_CLIENT_VERSION: ${ICEBERG_CLIENT_VERSION}
     image: lakehome/spark:${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
-    environment:
-      SEAWEED_ACCESS_KEY: admin
-      SEAWEED_SECRET_KEY: admin12345
+    env_file:
+      - .secret-env
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.master.Master
@@ -105,9 +117,12 @@ services:
     volumes:
       - ./scripts:/opt/spark/scripts
       - ./test-data:/opt/spark/user-data
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
   spark-worker:
     image: lakehome/spark:${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
+    env_file:
+      - .secret-env
     command:
       - /opt/spark/bin/spark-class
       - org.apache.spark.deploy.worker.Worker
@@ -137,13 +152,19 @@ services:
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=admin12345
       - AWS_REGION=us-east-1
+      - CATALOG_URI=jdbc:sqlite:/home/iceberg/catalog.db
     ports:
       - "8181:8181"
     depends_on:
       seaweed-s3:
         condition: service_started
+      init-bucket:
+        condition: service_completed_successfully
+    volumes:
+      - rest-catalog-data:/home/iceberg/
 
 volumes:
   seaweed-master-data:
   seaweed-volume-data:
   seaweed-filer-data:
+  rest-catalog-data:
