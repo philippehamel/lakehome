@@ -190,6 +190,7 @@ services:
         condition: service_healthy
     volumes:
       - ./notebooks/:/opt/spark/work-dir
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
 volumes:
   seaweed-master-data:
