@@ -2,3 +2,4 @@
 notes/personal/
 .venv
 .secret-env
+**/.ipynb_checkpoints/

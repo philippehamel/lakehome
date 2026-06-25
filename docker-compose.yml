@@ -163,6 +163,34 @@ services:
     volumes:
       - rest-catalog-data:/home/iceberg/
 
+  notebook:
+    build:
+      context: ./build/jupyter
+      args:
+        SPARK_VERSION: ${SPARK_VERSION}
+        ICEBERG_CLIENT_VERSION: ${ICEBERG_CLIENT_VERSION}
+        JUPYTER_VERSION: ${JUPYTER_VERSION}
+        NB_UID: ${NB_UID}
+        NB_GID: ${NB_GID}
+    image: lakehome/jupyter:${JUPYTER_VERSION}-spark${SPARK_VERSION}-ice${ICEBERG_CLIENT_VERSION}
+    command:
+      - jupyter
+      - lab 
+      - --ip=0.0.0.0 
+      - --no-browser 
+      - --IdentityProvider.token=sandbox
+    ports:
+      - "8889:8888"
+    env_file:
+      - .secret-env
+    depends_on:
+      spark-master:
+        condition: service_started
+      rest-catalog:
+        condition: service_healthy
+    volumes:
+      - ./notebooks/:/opt/spark/work-dir
+
 volumes:
   seaweed-master-data:
   seaweed-volume-data:
